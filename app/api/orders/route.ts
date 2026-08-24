@@ -25,7 +25,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     }
 
     // Validate coupon if provided
-    let finalDiscount = discount ?? 0;
+    const finalDiscount = discount ?? 0;
     if (couponCode) {
       const coupon = await db.coupon.findUnique({
         where: { code: couponCode.toUpperCase(), isActive: true },

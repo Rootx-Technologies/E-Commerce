@@ -3,13 +3,12 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { ShieldCheck, Truck, CreditCard, Banknote, ChevronRight, CheckCircle, MapPin } from "lucide-react";
 import { useCartStore } from "@/store/cart.store";
-import { useAuthStore } from "@/store/auth.store";
+import { useIsMounted } from "@/lib/hooks/use-is-mounted";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
@@ -31,8 +30,7 @@ type AddressForm = z.infer<typeof addressSchema>;
 type Step = "address" | "payment" | "confirm";
 
 export function CheckoutClient() {
-  const router = useRouter();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useIsMounted();
   const [step, setStep] = useState<Step>("address");
   const [paymentMethod, setPaymentMethod] = useState<"STRIPE" | "COD">("COD");
   const [isPlacing, setIsPlacing] = useState(false);
@@ -45,9 +43,9 @@ export function CheckoutClient() {
   }>>([]);
 
   const { items, subtotal, shipping, tax, total, discount, couponCode, clearCart, applyCoupon, removeCoupon } = useCartStore();
-  const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
-
-  useEffect(() => setMounted(true), []);
+  const { register, handleSubmit, formState: { errors }, getValues, setValue } = useForm<AddressForm>({
+    resolver: zodResolver(addressSchema),
+  });
 
   // Fetch saved addresses to auto-fill
   useEffect(() => {
@@ -80,10 +78,6 @@ export function CheckoutClient() {
   const discountAmount = mounted ? discount : 0;
   const creditsDiscount = 0; // Credits system available after account setup
   const finalTotal = mounted ? Math.max(0, total() - creditsDiscount) : 0;
-
-  const { register, handleSubmit, formState: { errors }, getValues, setValue } = useForm<AddressForm>({
-    resolver: zodResolver(addressSchema),
-  });
 
   const onAddressSubmit = () => setStep("payment");
 
